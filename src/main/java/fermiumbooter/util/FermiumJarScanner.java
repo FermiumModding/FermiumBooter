@@ -185,45 +185,7 @@ public abstract class FermiumJarScanner {
 		boolean shouldApply = entry == null ? mixinConfig.defaultValue : Boolean.parseBoolean(entry.value);
 		if(!shouldApply) return;
 
-		if(!skipCompatHandlingChecks()) {
-			for(MixinConfigInfo.CompatInfo compatInfo : mixinConfig.compatInfos) {
-				boolean hasCompatIssue = compatInfo.desired != isModPresent(compatInfo.modId); //modid is absent even though it should be present, or modid is present even though it should be absent
-
-				if(isModPresent(compatInfo.modId)) {
-					boolean targetedModFitsSpecification = true;
-					if(compatInfo.modName != null && !isModNamed(compatInfo.modId, compatInfo.modName)) { //target specific mod name
-						LOGGER.debug("FermiumMixinConfig config \"{}\" from {} found compat mod {} but with different mod name {} than target {}.", mixinConfig.name, mixinConfig.modId, compatInfo.modId, presentMods.get(compatInfo.modId).modName, compatInfo.modName);
-						targetedModFitsSpecification = false;
-					}
-					if(targetedModFitsSpecification && compatInfo.modVersionRange != null && !isModVersionInRange(compatInfo.modId, compatInfo.modVersionRange)) {
-						if(isValidVersionRange(compatInfo.modVersionRange)) {
-							LOGGER.debug("FermiumMixinConfig config \"{}\" from {} found compat mod {} but with version {} outside target range {}.", mixinConfig.name, mixinConfig.modId, compatInfo.modId, presentMods.get(compatInfo.modId).version, compatInfo.modVersionRange);
-							targetedModFitsSpecification = false;
-						}
-						else
-							LOGGER.warn("FermiumMixinConfig config \"{}\" from {} specified invalid target version range {}, ignoring version check", mixinConfig.name, mixinConfig.modId, compatInfo.modVersionRange);
-					}
-					// desired and present but wrong name/version -> was no issue, now it is.
-					// not desired but present but diff name/version -> was issue, now not anymore
-					if(!targetedModFitsSpecification)
-						hasCompatIssue = !hasCompatIssue;
-				}
-
-				if(hasCompatIssue) {
-					if(compatInfo.warnIngame) warningCount++;
-					Marker marker = compatInfo.warnIngame ? CustomLogger.INGAME_WARNING : null;
-					if(compatInfo.disableMixin) {
-						shouldApply = false;
-						LOGGER.log(Level.ERROR, marker, "FermiumMixinConfig config \"{}\" from {} disabled as incompatible {} {}: {}.", mixinConfig.name, mixinConfig.modId, (
-								compatInfo.desired ? "without" : "with"), compatInfo.modId, compatInfo.reason);
-					}
-					else {
-						LOGGER.log(Level.WARN, marker, "FermiumMixinConfig config \"{}\" from {} may have issues {} {}: {}.", mixinConfig.name, mixinConfig.modId, (
-								compatInfo.desired ? "without" : "with"), compatInfo.modId, compatInfo.reason);
-					}
-				}
-			}
-		}
+		shouldApply = passesCompatChecks("config \"" + mixinConfig.name + "\" from " + mixinConfig.modId, mixinConfig.compatInfos);
 
 		if(shouldApply) {
 			CustomLogger.info(LOGGER, "FermiumMixinConfig enqueueing mixin(s) parsed from annotated config {} from {}.", mixinConfig.name, mixinConfig.modId);
@@ -235,6 +197,53 @@ public abstract class FermiumJarScanner {
 			if(mixinConfig.lateJson != null && !mixinConfig.lateJson.isEmpty())
 				FermiumRegistryAPI.enqueueMixin(true, mixinConfig.lateJson);
 		}
+	}
+
+	/**
+	 * Logs and counts warnings for failed checks, subject describes what is checked (e.g. config "X" from modid)
+	 * @return false if a failed check disables the mixin(s)
+	 */
+	static boolean passesCompatChecks(String subject, List<MixinConfigInfo.CompatInfo> compatInfos) {
+		if(compatInfos.isEmpty() || skipCompatHandlingChecks()) return true;
+		boolean passes = true;
+		for(MixinConfigInfo.CompatInfo compatInfo : compatInfos) {
+			boolean hasCompatIssue = compatInfo.desired != isModPresent(compatInfo.modId); //modid is absent even though it should be present, or modid is present even though it should be absent
+
+			if(isModPresent(compatInfo.modId)) {
+				boolean targetedModFitsSpecification = true;
+				if(compatInfo.modName != null && !isModNamed(compatInfo.modId, compatInfo.modName)) { //target specific mod name
+					LOGGER.debug("FermiumMixinConfig {} found compat mod {} but with different mod name {} than target {}.", subject, compatInfo.modId, presentMods.get(compatInfo.modId).modName, compatInfo.modName);
+					targetedModFitsSpecification = false;
+				}
+				if(targetedModFitsSpecification && compatInfo.modVersionRange != null && !isModVersionInRange(compatInfo.modId, compatInfo.modVersionRange)) {
+					if(isValidVersionRange(compatInfo.modVersionRange)) {
+						LOGGER.debug("FermiumMixinConfig {} found compat mod {} but with version {} outside target range {}.", subject, compatInfo.modId, presentMods.get(compatInfo.modId).version, compatInfo.modVersionRange);
+						targetedModFitsSpecification = false;
+					}
+					else
+						LOGGER.warn("FermiumMixinConfig {} specified invalid target version range {}, ignoring version check", subject, compatInfo.modVersionRange);
+				}
+				// desired and present but wrong name/version -> was no issue, now it is.
+				// not desired but present but diff name/version -> was issue, now not anymore
+				if(!targetedModFitsSpecification)
+					hasCompatIssue = !hasCompatIssue;
+			}
+
+			if(hasCompatIssue) {
+				if(compatInfo.warnIngame) warningCount++;
+				Marker marker = compatInfo.warnIngame ? CustomLogger.INGAME_WARNING : null;
+				if(compatInfo.disableMixin) {
+					passes = false;
+					LOGGER.log(Level.ERROR, marker, "FermiumMixinConfig {} disabled as incompatible {} {}: {}.", subject, (
+							compatInfo.desired ? "without" : "with"), compatInfo.modId, compatInfo.reason);
+				}
+				else {
+					LOGGER.log(Level.WARN, marker, "FermiumMixinConfig {} may have issues {} {}: {}.", subject, (
+							compatInfo.desired ? "without" : "with"), compatInfo.modId, compatInfo.reason);
+				}
+			}
+		}
+		return passes;
 	}
 
 	private static boolean isValidVersionRange(String range) {

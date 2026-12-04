@@ -58,9 +58,11 @@ public class CustomLogger {
                             return "[" + event.getLoggerName().substring(FILE_ONLY_PREFIX.length() + 1) + "/" + event.getLevel() + "] " + event.getMessage().getFormattedMessage() + System.lineSeparator();
                         }
                         Throwable cause = getCause(event.getThrown());
-                        if(cause == null && event.getMessage().getFormattedMessage().startsWith("FermiumMixinConfig config")) {
+                        if(cause == null && isConfigMessage(event.getMessage().getFormattedMessage())) {
                             String prefix = INGAME_WARNING.equals(event.getMarker()) ? "Fermium Config Warning:" : "Fermium Config Note:";
-                            return event.getMessage().getFormattedMessage().replaceFirst("FermiumMixinConfig config", prefix + System.lineSeparator() + "\t") + System.lineSeparator();
+                            return event.getMessage().getFormattedMessage()
+                                    .replaceFirst("FermiumMixinConfig config", prefix + System.lineSeparator() + "\t")
+                                    .replaceFirst("FermiumMixinConfig mixin", prefix + System.lineSeparator() + "\tMixin") + System.lineSeparator();
                         }
                         if(cause instanceof MixinException || cause instanceof MixinError) {
                             String simpleMessage = cause.getClass().getSimpleName() + ":" + System.lineSeparator() + "\t" + cause.getMessage().split("[\\r\\n]")[0] + System.lineSeparator();
@@ -80,7 +82,7 @@ public class CustomLogger {
             public Result filter(LogEvent event) {
                 if(event.getMessage() == null) return Result.DENY;
                 Throwable cause = getCause(event.getThrown());
-                if(cause == null) return event.getMessage().getFormattedMessage().startsWith("FermiumMixinConfig config") ? Result.ACCEPT : Result.DENY;
+                if(cause == null) return isConfigMessage(event.getMessage().getFormattedMessage()) ? Result.ACCEPT : Result.DENY;
                 return(cause instanceof MixinException || cause instanceof MixinError) ? Result.ACCEPT : Result.DENY;
             }
         });
@@ -100,6 +102,10 @@ public class CustomLogger {
         else logger.info(message, params);
     }
     
+    private static boolean isConfigMessage(String message) {
+        return message.startsWith("FermiumMixinConfig config") || message.startsWith("FermiumMixinConfig mixin");
+    }
+
     @Nullable
     private static Throwable getCause(Throwable throwable) {
         if(throwable == null) return null;

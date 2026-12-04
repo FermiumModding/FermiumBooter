@@ -18,8 +18,10 @@ public class ASMClassVisitor extends ClassVisitor {
 	private static final String configNameDesc = "Lnet/minecraftforge/common/config/Config$Name;";
 	private static final String mixinConfigDesc = "Lfermiumbooter/annotations/MixinConfig;";
 	private static final String mixinToggleDesc = "Lfermiumbooter/annotations/MixinConfig$MixinToggle;";
-	private static final String compatHandlingDesc = "Lfermiumbooter/annotations/MixinConfig$CompatHandling;";
-	private static final String compatHandlingContainerDesc = "Lfermiumbooter/annotations/MixinConfig$CompatHandlingContainer;";
+	static final String compatHandlingDesc = "Lfermiumbooter/annotations/MixinConfig$CompatHandling;";
+	static final String compatHandlingContainerDesc = "Lfermiumbooter/annotations/MixinConfig$CompatHandlingContainer;";
+	static final String toggleDesc = "Lfermiumbooter/annotations/MixinConfig$ConfigToggle;";
+	static final String toggleContainerDesc = "Lfermiumbooter/annotations/MixinConfig$ConfigToggleContainer;";
 
 	//Highest ASM api the runtime supports
 	private static final int ASM_API = findAsmApi();
@@ -108,16 +110,21 @@ public class ASMClassVisitor extends ClassVisitor {
 	public static class ASMAnnotationVisitor extends AnnotationVisitor {
 
 		private final Map<String, Object> values = new HashMap<>();
-		//Shared with array visitors so repeated @CompatHandling inside the container end up in the same list
-		private final List<ASMAnnotationVisitor> compatHandlingVisitors;
+		//Shared with array visitors so repeated annotations inside a container end up in the same list
+		private final List<ASMAnnotationVisitor> nestedVisitors;
+		private final String nestedDesc;
 
 		public ASMAnnotationVisitor() {
-			this(new ArrayList<>());
+			this(new ArrayList<>(), compatHandlingDesc);
 		}
 
-		public ASMAnnotationVisitor(List<ASMAnnotationVisitor> compatHandlingVisitors) {
+		/**
+		 * Collects nested annotations of type nestedDesc into nestedVisitors, used for repeatable annotation containers
+		 */
+		public ASMAnnotationVisitor(List<ASMAnnotationVisitor> nestedVisitors, String nestedDesc) {
 			super(ASM_API);
-			this.compatHandlingVisitors = compatHandlingVisitors;
+			this.nestedVisitors = nestedVisitors;
+			this.nestedDesc = nestedDesc;
 		}
 
 		public String getString(String key) {
@@ -138,18 +145,37 @@ public class ASMClassVisitor extends ClassVisitor {
 		}
 
 		@Override
+		public void visitEnum(String name, String desc, String value) {
+			this.values.put(name, value);
+		}
+
+		@Override
 		public AnnotationVisitor visitAnnotation(String name, String desc) {
-			if(compatHandlingDesc.equals(desc)) {
-				ASMAnnotationVisitor nestedCompatHandling = new ASMAnnotationVisitor();
-				this.compatHandlingVisitors.add(nestedCompatHandling);
-				return nestedCompatHandling;
+			if(this.nestedDesc.equals(desc)) {
+				ASMAnnotationVisitor nested = new ASMAnnotationVisitor();
+				this.nestedVisitors.add(nested);
+				return nested;
 			}
 			return null;
 		}
 
 		@Override
 		public AnnotationVisitor visitArray(String name) {
-			return new ASMAnnotationVisitor(this.compatHandlingVisitors);
+			return new ASMAnnotationVisitor(this.nestedVisitors, this.nestedDesc);
+		}
+
+		public MixinConfigInfo.CompatInfo toCompatInfo() {
+			String modid = this.getString("modid");
+			if(modid == null) return null;
+			String reason = this.getString("reason");
+			return new MixinConfigInfo.CompatInfo(
+					modid,
+					this.getString("modName"),
+					this.getString("targetVersionRange"),
+					this.getBoolean("desired", true),
+					this.getBoolean("disableMixin", true),
+					this.getBoolean("warnIngame", true),
+					reason == null ? "Undefined" : reason);
 		}
 	}
 
@@ -184,7 +210,7 @@ public class ASMClassVisitor extends ClassVisitor {
 				return compatHandlingVisitor;
 			}
 			else if(compatHandlingContainerDesc.equals(desc)) {
-				return new ASMAnnotationVisitor(this.compatHandlingVisitors);
+				return new ASMAnnotationVisitor(this.compatHandlingVisitors, compatHandlingDesc);
 			}
 			else return null;
 		}
@@ -206,17 +232,8 @@ public class ASMClassVisitor extends ClassVisitor {
 					this.mixinToggleVisitor.getBoolean("defaultValue", false));
 
 			for(ASMAnnotationVisitor compatHandlingVisitor : this.compatHandlingVisitors) {
-				String modid = compatHandlingVisitor.getString("modid");
-				if(modid == null) continue;
-				String reason = compatHandlingVisitor.getString("reason");
-				configInfo.compatInfos.add(new MixinConfigInfo.CompatInfo(
-						modid,
-						compatHandlingVisitor.getString("modName"),
-						compatHandlingVisitor.getString("targetVersionRange"),
-						compatHandlingVisitor.getBoolean("desired", true),
-						compatHandlingVisitor.getBoolean("disableMixin", true),
-						compatHandlingVisitor.getBoolean("warnIngame", true),
-						reason == null ? "Undefined" : reason));
+				MixinConfigInfo.CompatInfo compatInfo = compatHandlingVisitor.toCompatInfo();
+				if(compatInfo != null) configInfo.compatInfos.add(compatInfo);
 			}
 			return configInfo;
 		}
