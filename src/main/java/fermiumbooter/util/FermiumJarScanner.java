@@ -33,6 +33,8 @@ public abstract class FermiumJarScanner {
 	private static final Set<String> earlyModIDs = new HashSet<>();
 	private static final Set<MixinConfigInfo> mixinToggles = new HashSet<>();
 	private static int warningCount = 0;
+	private static boolean scanning = false;
+	private static boolean warnedIncompleteScan = false;
 	
 	public static boolean isModPresent(String modID) {
 		if(modID == null || modID.isEmpty()) return false;
@@ -69,19 +71,31 @@ public abstract class FermiumJarScanner {
 	}
 	
 	public static void handleCaching() {
+		if(scanning) {
+			if(!warnedIncompleteScan) LOGGER.log(Level.WARN, "FermiumJarScanner was asked for present mods while still searching jars, the answer may be incomplete.", new Throwable());
+			warnedIncompleteScan = true;
+			return;
+		}
 		if(!presentMods.isEmpty() || !mixinToggles.isEmpty()) return;
 
-		//Other coremods can trigger caching before our injectData, set up the log file first so compat warnings aren't lost
-		CustomLogger.init();
+		//Classes loaded during the scan can ask again, e.g. through mixin plugins or class transformers
+		scanning = true;
+		try {
+			//Other coremods can trigger caching before our injectData, set up the log file first so compat warnings aren't lost
+			CustomLogger.init();
 
-		//Before anything caches the mod file candidates, otherwise mods Mod Director installs are missed on first startup
-		ModDirectorCompat.runModDirectorEarly();
+			//Before anything caches the mod file candidates, otherwise mods Mod Director installs are missed on first startup
+			ModDirectorCompat.runModDirectorEarly();
 
-		//Other coremods can trigger caching before our injectData, jars still on the reparseable list would be skipped as known libraries
-		ClasspathModHandler.fixIndevForceLoadAsModDependencies();
+			//Other coremods can trigger caching before our injectData, jars still on the reparseable list would be skipped as known libraries
+			ClasspathModHandler.fixIndevForceLoadAsModDependencies();
 
-		LOGGER.log(Level.INFO, "FermiumJarScanner beginning jar searching.");
-		startJarSearching();
+			LOGGER.log(Level.INFO, "FermiumJarScanner beginning jar searching.");
+			startJarSearching();
+		}
+		finally {
+			scanning = false;
+		}
 		LOGGER.log(Level.INFO, "FermiumJarScanner finished jar searching, found {} ModIDs.", presentMods.size());
 		
 		if(MixinBooterCompat.hasFermiumSupport()) {

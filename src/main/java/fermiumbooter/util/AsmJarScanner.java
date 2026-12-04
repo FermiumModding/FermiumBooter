@@ -158,7 +158,7 @@ public abstract class AsmJarScanner {
 
 	private static List<JarScanResult> searchModFiles(List<File> modFiles, Map<String, String> overridePaths, int threads) {
 		List<JarScanResult> results = new ArrayList<>();
-		if(threads <= 1 || modFiles.size() <= 1) {
+		if(threads <= 1 || modFiles.size() <= 1 || isInsideClassLoading()) {
 			for(File modFile : modFiles)
 				results.add(searchModFile(modFile, overridePaths));
 			return results;
@@ -187,6 +187,18 @@ public abstract class AsmJarScanner {
 			executor.shutdownNow();
 		}
 		return results;
+	}
+
+	/**
+	 * Scanner threads would wait forever for the class loading and transformer locks this thread holds,
+	 * e.g. when a mixin plugin or class transformer starts the scan
+	 */
+	private static boolean isInsideClassLoading() {
+		if(Thread.holdsLock(Launch.classLoader)) return true;
+		for(StackTraceElement element : Thread.currentThread().getStackTrace()) {
+			if("runTransformers".equals(element.getMethodName()) && element.getClassName().endsWith("ClassLoader")) return true;
+		}
+		return false;
 	}
 
 	private static List<File> getClassLoaderSources() {
