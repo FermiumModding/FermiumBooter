@@ -6,14 +6,18 @@ import net.minecraftforge.fml.relauncher.FMLInjectionData;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.spongepowered.asm.launch.GlobalProperties;
+import org.spongepowered.asm.mixin.transformer.Config;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Map;
@@ -31,6 +35,11 @@ public abstract class MixinBooterCompat {
 
 	private static final String FB_MOD = "zone/rong/mixinbooter/fb/FBMod.class";
 	private static final String FB_MOD_CONTAINER = "zone.rong.mixinbooter.fb.FBModContainer";
+	// Set of config names MixinBooter 10 and 11 skip when creating configs
+	private static final String DISABLED_CONFIGS = "mixin.cleanroom.disablemixinconfigs";
+
+	private static Method cleanMixBlacklist = null;
+	private static boolean cleanMixChecked = false;
 
 	public static boolean hasFermiumSupport() {
 		return Launch.classLoader.getResource(FB_MOD) != null;
@@ -39,6 +48,42 @@ public abstract class MixinBooterCompat {
 	public static void removeModContainer() {
 		if(FMLInjectionData.containers.remove(FB_MOD_CONTAINER))
 			LOGGER.log(Level.INFO, "Removed MixinBooter's fermiumbooter mod container, FermiumBooter is present.");
+	}
+
+	/**
+	 * Keeps a mixin config from being created using MixinBooter's or Cleanroom's own blocking, Mixin has to be bootstrapped
+	 * @return false if neither is present
+	 */
+	public static boolean blockConfig(String name) {
+		return blockWithCleanMix(name) || blockWithMixinBooter(name);
+	}
+
+	// CleanMix, used by MixinBooter 12+ and Cleanroom
+	private static boolean blockWithCleanMix(String name) {
+		if(!cleanMixChecked) {
+			cleanMixChecked = true;
+			try {
+				cleanMixBlacklist = Config.class.getMethod("blacklist", String.class);
+			}
+			catch(NoSuchMethodException ignored) {}
+		}
+		if(cleanMixBlacklist == null) return false;
+		try {
+			cleanMixBlacklist.invoke(null, name);
+			return true;
+		}
+		catch(ReflectiveOperationException ex) {
+			LOGGER.log(Level.WARN, "Failed to blacklist mixin config {}.", name, ex);
+			return false;
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private static boolean blockWithMixinBooter(String name) {
+		Object disabled = GlobalProperties.get(GlobalProperties.Keys.of(DISABLED_CONFIGS));
+		if(!(disabled instanceof Collection)) return false;
+		((Collection<String>)disabled).add(name);
+		return true;
 	}
 
 	/**

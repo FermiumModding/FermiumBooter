@@ -27,7 +27,7 @@ public class FermiumBooterConfig {
 	@Config.RequiresMcRestart
 	public static boolean overrideMixinCompatibilityChecks = false;
 	
-	@Config.Comment("Mixin config json files to forcibly remove from FermiumBooter enqueue")
+	@Config.Comment("Mixin config json files to forcibly remove, no matter which mod adds them")
 	@Config.Name("Forced Early Mixin Config Removals")
 	@Config.RequiresMcRestart
 	public static String[] forcedEarlyMixinConfigRemovals = {};

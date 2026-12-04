@@ -2,6 +2,7 @@ package fermiumbooter;
 
 import fermiumbooter.util.CustomLogger;
 import fermiumbooter.util.FermiumJarScanner;
+import fermiumbooter.util.MixinConfigBlocker;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -144,7 +145,8 @@ public abstract class FermiumRegistryAPI {
     }
 
     /**
-     * Designates a mixin config resource name to be ignored before application (Will only affect FermiumBooter applied mixins)
+     * Designates a mixin config resource name to be ignored before application, no matter which mod adds it
+     * Has no effect on configs that are already applied
      * Note: Realistically you should not use this, but it is provided in the case of specific tweaker mod needs
      * Enqueue mixin removal from your IFMLLoadingPlugin class init
      * @param configuration - mixin config resource name
@@ -156,6 +158,7 @@ public abstract class FermiumRegistryAPI {
         }
         LOGGER.log(Level.INFO, "FermiumRegistryAPI supplied \"{}\" for mixin removal, adding.", configuration);
         rejectMixins.add(configuration);
+        MixinConfigBlocker.blockConfig(configuration);
     }
     
     /**

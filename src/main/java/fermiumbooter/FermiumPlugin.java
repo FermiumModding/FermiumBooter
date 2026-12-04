@@ -11,6 +11,7 @@ import fermiumbooter.util.CustomLogger;
 import fermiumbooter.util.FermiumJarScanner;
 import fermiumbooter.util.ForcedConfigHandler;
 import fermiumbooter.compat.MixinBooterCompat;
+import fermiumbooter.util.MixinConfigBlocker;
 import fermiumbooter.util.MixinSetup;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.fml.relauncher.IFMLLoadingPlugin;
@@ -41,6 +42,7 @@ public class FermiumPlugin implements IFMLLoadingPlugin {
 	public FermiumPlugin() {
 		MixinBootstrap.init();
 		MixinExtrasBootstrap.init();
+		MixinConfigBlocker.init();
 		Mixins.addConfiguration("mixins.fermiumbooter.init.json");
 	}
 
