@@ -1,11 +1,10 @@
-package fermiumbooter.util;
+package fermiumbooter.compat;
 
+import fermiumbooter.util.FermiumJarScanner;
 import net.minecraft.launchwrapper.ITweaker;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.common.launcher.FMLTweaker;
 import org.apache.logging.log4j.Level;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;

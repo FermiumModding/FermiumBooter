@@ -10,6 +10,8 @@ import fermiumbooter.util.ClasspathModHandler;
 import fermiumbooter.util.CustomLogger;
 import fermiumbooter.util.FermiumJarScanner;
 import fermiumbooter.util.ForcedConfigHandler;
+import fermiumbooter.compat.MixinBooterCompat;
+import fermiumbooter.util.MixinSetup;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.fml.relauncher.IFMLLoadingPlugin;
 import org.apache.logging.log4j.Level;
@@ -27,6 +29,10 @@ public class FermiumPlugin implements IFMLLoadingPlugin {
 	public static Configuration CONFIG;
 	
 	static {
+		//Before anything loads FermiumBooter's API classes or Mixin
+		MixinBooterCompat.preferOwnClasses();
+		MixinSetup.prepareClassLoader();
+
 		//Handle forced mixins reasonably early to catch crashes
 		CONFIG = new Configuration(new File("config", "fermiumbooter.cfg"));
 		ForcedConfigHandler.handleForcedMixinConfigs();
@@ -61,6 +67,8 @@ public class FermiumPlugin implements IFMLLoadingPlugin {
 	 */
 	@Override
 	public void injectData(Map<String, Object> data) {
+		MixinBooterCompat.removeModContainer();
+
 		//Runs after every coremod is constructed but before mod discovery. Still needed even though handleCaching also runs it:
 		//caching can happen before Mixin puts ForceLoadAsMod jars on the reparseable list, and handleCaching won't run again
 		ClasspathModHandler.fixIndevForceLoadAsModDependencies();

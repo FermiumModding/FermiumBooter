@@ -1,5 +1,7 @@
 package fermiumbooter.util;
 
+import fermiumbooter.compat.ModDirectorCompat;
+import fermiumbooter.compat.MixinBooterCompat;
 import fermiumbooter.FermiumPlugin;
 import fermiumbooter.FermiumRegistryAPI;
 import fermiumbooter.config.FermiumBooterConfig;
@@ -27,7 +29,7 @@ import java.util.stream.Stream;
  */
 public abstract class FermiumJarScanner {
 
-	static final Logger LOGGER = LogManager.getLogger("FermiumJarScanner");
+	public static final Logger LOGGER = LogManager.getLogger("FermiumJarScanner");
 
 	static final Map<String, ModInfo> presentMods = new HashMap<>();
 	@Deprecated @SuppressWarnings({"DeprecatedIsStillUsed", "MismatchedQueryAndUpdateOfCollection"})
@@ -85,6 +87,11 @@ public abstract class FermiumJarScanner {
 		startJarSearching();
 		LOGGER.log(Level.INFO, "FermiumJarScanner finished jar searching, found {} ModIDs.", presentMods.size());
 		
+		if(MixinBooterCompat.hasFermiumSupport()) {
+			LOGGER.log(Level.INFO, "FermiumMixinConfig skipping MixinConfig parsing, MixinBooter decided to do it for us.");
+			return;
+		}
+
 		LOGGER.log(Level.INFO, "FermiumMixinConfig beginning MixinConfig parsing.");
 		for(MixinConfigInfo mixinConfig : mixinToggles)
 			applyMixinConfig(mixinConfig);
