@@ -16,10 +16,7 @@ import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.Marker;
 
 import java.io.File;
-import java.nio.file.Files;
 import java.util.*;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * Scans for modids and @MixinConfig annotated classes.
@@ -106,7 +103,7 @@ public abstract class FermiumJarScanner {
 	public static void clearCaches() {
 		ClasspathModHandler.clearCaches();
 		mixinToggles.clear();
-		modConfigMap.clear();
+		RawConfigFile.clearCache();
 	}
 	
 	//Not the most efficient implementation possible, but only takes around 2-3 seconds or so total even in relatively large packs
@@ -183,7 +180,9 @@ public abstract class FermiumJarScanner {
 	}
 
 	private static void applyMixinConfig(MixinConfigInfo mixinConfig) {
-		boolean shouldApply = getRawBooleanConfigValue(mixinConfig.modId, mixinConfig.name, mixinConfig.defaultValue);
+		RawConfigFile.Entry entry = RawConfigFile.get(mixinConfig.modId).find(null, mixinConfig.name, "B");
+		//Option likely new and not written to file yet, use default
+		boolean shouldApply = entry == null ? mixinConfig.defaultValue : Boolean.parseBoolean(entry.value);
 		if(!shouldApply) return;
 
 		if(!skipCompatHandlingChecks()) {
@@ -256,37 +255,5 @@ public abstract class FermiumJarScanner {
 				LOGGER.log(Level.WARN, "FermiumMixinConfig detected Override Mixin Config Compatibility Checks as enabled, good luck, don't report issues.");
 		}
 		return skipCompatHandlingChecks;
-	}
-	
-	private static final Map<String, String> modConfigMap = new HashMap<>();
-	
-	//Janky but works, has worked, will continue to work (hopefully), too lazy to change
-	private static boolean getRawBooleanConfigValue(String modConfigName, String configFieldName, boolean defaultValue) {
-		if(!modConfigMap.containsKey(modConfigName)) {
-			//Read config file
-			File configFile = new File("config", modConfigName + ".cfg");
-			String rawConfigString = null;
-			if(configFile.exists() && configFile.isFile()) {
-				try(Stream<String> stream = Files.lines(configFile.toPath())) {
-					//Only collect boolean config options
-					rawConfigString = stream.filter(s -> s.trim().startsWith("B:")).collect(Collectors.joining());
-				}
-				catch(Exception ex) {
-					LOGGER.log(Level.ERROR, "FermiumMixinConfig failed to read config {}.cfg: {}.", modConfigName, ex);
-					rawConfigString = null;
-				}
-			}
-			if(rawConfigString == null) LOGGER.log(Level.WARN, "FermiumMixinConfig config {}.cfg missing or failed to read, using default values.", modConfigName);
-			modConfigMap.put(modConfigName, rawConfigString);
-		}
-		
-		String modConfigString = modConfigMap.get(modConfigName);
-		//File doesn't exist or failed to read, assume all default values
-		if(modConfigString == null) return defaultValue;
-		if(modConfigString.contains("B:\"" + configFieldName + "\"=")) {
-			return modConfigString.contains("B:\"" + configFieldName + "\"=true");
-		}
-		//Option likely new and not written to file yet, return default
-		return defaultValue;
 	}
 }
