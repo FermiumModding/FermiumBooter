@@ -1,5 +1,7 @@
 package fermiumbooter.compat;
 
+import fermiumbooter.util.FermiumJarScanner;
+import fermiumbooter.util.MixinConfigBlocker;
 import fermiumbooter.util.MixinSetup;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLInjectionData;
@@ -21,6 +23,7 @@ import java.util.Collection;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.stream.Stream;
@@ -48,6 +51,18 @@ public abstract class MixinBooterCompat {
 	public static void removeModContainer() {
 		if(FMLInjectionData.containers.remove(FB_MOD_CONTAINER))
 			LOGGER.log(Level.INFO, "Removed MixinBooter's fermiumbooter mod container, FermiumBooter is present.");
+	}
+
+	/**
+	 * MixinBooter and Cleanroom add the mixins of @MixinToggles themselves, but don't know all of their options
+	 * @param addedByFermium configs FermiumBooter added itself, these are kept
+	 */
+	public static void removeToggledOffConfigs(Set<String> addedByFermium) {
+		if(!hasFermiumSupport()) return;
+		for(String json : FermiumJarScanner.getToggledOffJsons()) {
+			if(!addedByFermium.contains(json) && MixinConfigBlocker.removeQueued(json))
+				LOGGER.log(Level.INFO, "FermiumBooter removed \"{}\" added by MixinBooter, its mixin toggle is off.", json);
+		}
 	}
 
 	/**

@@ -1,7 +1,6 @@
 package fermiumbooter.util;
 
 import fermiumbooter.compat.ModDirectorCompat;
-import fermiumbooter.compat.MixinBooterCompat;
 import fermiumbooter.FermiumPlugin;
 import fermiumbooter.FermiumRegistryAPI;
 import fermiumbooter.config.FermiumBooterConfig;
@@ -32,6 +31,8 @@ public abstract class FermiumJarScanner {
 	@Deprecated @SuppressWarnings({"DeprecatedIsStillUsed", "MismatchedQueryAndUpdateOfCollection"})
 	private static final Set<String> earlyModIDs = new HashSet<>();
 	private static final Set<MixinConfigInfo> mixinToggles = new HashSet<>();
+	private static final Set<String> toggledOnJsons = new HashSet<>();
+	private static final Set<String> toggledOffJsons = new HashSet<>();
 	private static int warningCount = 0;
 	private static boolean scanning = false;
 	private static boolean warnedIncompleteScan = false;
@@ -98,11 +99,6 @@ public abstract class FermiumJarScanner {
 		}
 		LOGGER.log(Level.INFO, "FermiumJarScanner finished jar searching, found {} ModIDs.", presentMods.size());
 		
-		if(MixinBooterCompat.hasFermiumSupport()) {
-			LOGGER.log(Level.INFO, "FermiumMixinConfig skipping MixinConfig parsing, MixinBooter decided to do it for us.");
-			return;
-		}
-
 		LOGGER.log(Level.INFO, "FermiumMixinConfig beginning MixinConfig parsing.");
 		for(MixinConfigInfo mixinConfig : mixinToggles)
 			applyMixinConfig(mixinConfig);
@@ -194,23 +190,46 @@ public abstract class FermiumJarScanner {
 	}
 
 	private static void applyMixinConfig(MixinConfigInfo mixinConfig) {
-		RawConfigFile.Entry entry = RawConfigFile.get(mixinConfig.modId).find(null, mixinConfig.name, "B");
+		List<String> jsons = new ArrayList<>();
+		for(String json : new String[]{mixinConfig.mixinJson, mixinConfig.earlyJson, mixinConfig.lateJson})
+			if(json != null && !json.isEmpty()) jsons.add(json);
+		boolean toggledOn = isToggledOn(mixinConfig);
+		(toggledOn ? toggledOnJsons : toggledOffJsons).addAll(jsons);
+		if(!toggledOn) return;
+
+		CustomLogger.info(LOGGER, "FermiumMixinConfig enqueueing mixin(s) parsed from annotated config {} from {}.", mixinConfig.name, mixinConfig.modId);
+		//Don't need to provide suppliers as enqueue will just be skipped in the first place instead
+		if(mixinConfig.mixinJson != null && !mixinConfig.mixinJson.isEmpty())
+			FermiumRegistryAPI.enqueueMixin(mixinConfig.mixinJson);
+		if(mixinConfig.earlyJson != null && !mixinConfig.earlyJson.isEmpty())
+			FermiumRegistryAPI.enqueueMixin(mixinConfig.earlyJson);
+		if(mixinConfig.lateJson != null && !mixinConfig.lateJson.isEmpty())
+			FermiumRegistryAPI.enqueueMixin(true, mixinConfig.lateJson);
+	}
+
+	private static boolean isToggledOn(MixinConfigInfo mixinConfig) {
+		if("FALSE".equals(mixinConfig.condition))
+			LOGGER.log(Level.WARN, "FermiumMixinConfig config \"{}\" from {} uses condition FALSE, which can lead to compat issues. Use an option that is true to load the mixins instead.", mixinConfig.name, mixinConfig.modId);
+		RawConfigFile.Entry entry = RawConfigFile.get(mixinConfig.modId).find(null, mixinConfig.name, MixinConditionHandler.isBooleanCondition(mixinConfig.condition) ? "B" : null);
 		//Option likely new and not written to file yet, use default
-		boolean shouldApply = entry == null ? mixinConfig.defaultValue : Boolean.parseBoolean(entry.value);
-		if(!shouldApply) return;
-
-		shouldApply = passesCompatChecks("config \"" + mixinConfig.name + "\" from " + mixinConfig.modId, mixinConfig.compatInfos);
-
-		if(shouldApply) {
-			CustomLogger.info(LOGGER, "FermiumMixinConfig enqueueing mixin(s) parsed from annotated config {} from {}.", mixinConfig.name, mixinConfig.modId);
-			//Don't need to provide suppliers as enqueue will just be skipped in the first place instead
-			if(mixinConfig.mixinJson != null && !mixinConfig.mixinJson.isEmpty())
-				FermiumRegistryAPI.enqueueMixin(mixinConfig.mixinJson);
-			if(mixinConfig.earlyJson != null && !mixinConfig.earlyJson.isEmpty())
-				FermiumRegistryAPI.enqueueMixin(mixinConfig.earlyJson);
-			if(mixinConfig.lateJson != null && !mixinConfig.lateJson.isEmpty())
-				FermiumRegistryAPI.enqueueMixin(true, mixinConfig.lateJson);
+		if(entry == null && !mixinConfig.defaultValue) return false;
+		if(entry != null) {
+			Boolean result = MixinConditionHandler.checkCondition(entry, mixinConfig.condition, mixinConfig.toCompare);
+			if(result == null)
+				LOGGER.log(Level.ERROR, "FermiumMixinConfig config \"{}\" from {} has condition {} which doesn't fit its value, not loading its mixins.", mixinConfig.name, mixinConfig.modId, mixinConfig.condition);
+			if(result == null || !result) return false;
 		}
+
+		return passesCompatChecks("config \"" + mixinConfig.name + "\" from " + mixinConfig.modId, mixinConfig.compatInfos);
+	}
+
+	/**
+	 * Mixin jsons of @MixinToggles that are off, and not also named by one that is on
+	 */
+	public static Set<String> getToggledOffJsons() {
+		Set<String> off = new HashSet<>(toggledOffJsons);
+		off.removeAll(toggledOnJsons);
+		return off;
 	}
 
 	/**

@@ -24,13 +24,16 @@ public @interface MixinConfig {
 	boolean classloadEarly() default false;
 	
 	/**
-	 * Annotates a boolean field annotated with @Config.Name that toggles if mixins should attempt to be loaded
+	 * Annotates a config field annotated with @Config.Name that toggles if mixins should attempt to be loaded
 	 * The name (@Config.Name, or the field name if not present) must be unique within the config file, regardless of category.
 	 * For the same reason, the containing class should only be instantiated once in the config
 	 * mixinJson: Name of the mixin json to be loaded. Can target any class, vanilla or modded.
 	 * earlyMixin: Deprecated since 1.6.0, now an alias for mixinJson
 	 * lateMixin: Deprecated since 1.6.0, mixin json to be loaded late, so right before mods are constructed
 	 * defaultValue: If the mixin should attempt to be loaded by default (First launch)
+	 * condition: Optional, condition the value in the file has to meet for the mixins to be loaded, works like in @ConfigToggle.
+	 *            By default the field has to be a boolean set to true. Avoid FALSE, it can lead to compat issues
+	 * toCompare: Value to compare against, for conditions that need one
 	 */
 	@Retention(RetentionPolicy.RUNTIME)
 	@Target(ElementType.FIELD)
@@ -39,6 +42,8 @@ public @interface MixinConfig {
 		@Deprecated String earlyMixin() default "";
 		@Deprecated String lateMixin() default "";
 		boolean defaultValue();
+		Condition condition() default Condition.TRUE;
+		String toCompare() default "";
 	}
 	
 	/**
@@ -110,7 +115,7 @@ public @interface MixinConfig {
 	}
 
 	/**
-	 * Conditions for @ConfigToggle. Comparisons are case-sensitive
+	 * Conditions for @ConfigToggle and @MixinToggle. Comparisons are case-sensitive
 	 * If a condition doesn't fit the type of the value (e.g. GREATER on text), an error is logged and the toggle is off
 	 */
 	enum Condition {

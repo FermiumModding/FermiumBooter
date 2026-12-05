@@ -229,7 +229,9 @@ public class ASMClassVisitor extends ClassVisitor {
 					this.mixinToggleVisitor.getString("mixinJson"),
 					this.mixinToggleVisitor.getString("earlyMixin"),
 					this.mixinToggleVisitor.getString("lateMixin"),
-					this.mixinToggleVisitor.getBoolean("defaultValue", false));
+					this.mixinToggleVisitor.getBoolean("defaultValue", false),
+					this.mixinToggleVisitor.getString("condition"),
+					this.mixinToggleVisitor.getString("toCompare"));
 
 			for(ASMAnnotationVisitor compatHandlingVisitor : this.compatHandlingVisitors) {
 				MixinConfigInfo.CompatInfo compatInfo = compatHandlingVisitor.toCompatInfo();

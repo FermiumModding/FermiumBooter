@@ -40,9 +40,16 @@ public abstract class MixinConfigBlocker {
 
 	private static void apply(String name) {
 		if(!MixinBooterCompat.blockConfig(name)) installFilteredQueue();
+		if(removeQueued(name)) LOGGER.log(Level.INFO, "Removed already queued mixin config {}.", name);
+	}
+
+	/**
+	 * Removes a mixin config that was added but not yet selected by Mixin, without blocking it from being added again
+	 * @return whether it was queued
+	 */
+	public static boolean removeQueued(String name) {
 		Set<Config> queued = GlobalProperties.get(QUEUE);
-		if(queued != null && queued.removeIf(config -> name.equals(config.getName())))
-			LOGGER.log(Level.INFO, "Removed already queued mixin config {}.", name);
+		return queued != null && queued.removeIf(config -> name.equals(config.getName()));
 	}
 
 	private static void installFilteredQueue() {

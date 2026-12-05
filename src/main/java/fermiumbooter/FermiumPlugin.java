@@ -1,8 +1,10 @@
 package fermiumbooter;
 
 import java.io.File;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import com.llamalad7.mixinextras.MixinExtrasBootstrap;
@@ -80,6 +82,7 @@ public class FermiumPlugin implements IFMLLoadingPlugin {
 		//Clear larger cached jar scanner fields cause why not
 		FermiumJarScanner.clearCaches();
 		
+		Set<String> addedEarly = new HashSet<>();
 		for(Map.Entry<String, List<Supplier<Boolean>>> entry : FermiumRegistryAPI.getEarlyMixins().entrySet()) {
 			//Check for removals
 			if(FermiumRegistryAPI.getRejectMixins().contains(entry.getKey())) {
@@ -99,8 +102,11 @@ public class FermiumPlugin implements IFMLLoadingPlugin {
 			if(enabled) {
 				CustomLogger.info(LOGGER, "FermiumBooter adding \"{}\" for early mixin application.", entry.getKey());
 				Mixins.addConfiguration(entry.getKey());
+				addedEarly.add(entry.getKey());
 			}
 		}
+
+		MixinBooterCompat.removeToggledOffConfigs(addedEarly);
 	}
 	
 	@Override

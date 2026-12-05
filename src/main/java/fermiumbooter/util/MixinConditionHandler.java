@@ -105,7 +105,7 @@ public abstract class MixinConditionHandler {
 			return toggle.defaultEnabled;
 		}
 
-		Boolean result = checkCondition(entry, toggle);
+		Boolean result = checkCondition(entry, toggle.condition, toggle.toCompare);
 		if(result == null) {
 			LOGGER.log(Level.ERROR, "FermiumMixinPlugin skipping mixin {}, condition {} doesn't fit the value of {}.", mixinClassName, toggle.condition, toggle.describe());
 			return false;
@@ -118,13 +118,17 @@ public abstract class MixinConditionHandler {
 		return result;
 	}
 
+	static boolean isBooleanCondition(String condition) {
+		return MixinConfig.Condition.TRUE.name().equals(condition) || MixinConfig.Condition.FALSE.name().equals(condition);
+	}
+
 	/**
 	 * @return null if the condition doesn't fit the type of the value
 	 */
-	private static Boolean checkCondition(RawConfigFile.Entry entry, ToggleInfo toggle) {
+	static Boolean checkCondition(RawConfigFile.Entry entry, String conditionName, String value) {
 		MixinConfig.Condition condition;
 		try {
-			condition = MixinConfig.Condition.valueOf(toggle.condition);
+			condition = MixinConfig.Condition.valueOf(conditionName);
 		}
 		catch(IllegalArgumentException ex) {
 			return null;
@@ -137,14 +141,14 @@ public abstract class MixinConditionHandler {
 			case EQUALS: case NOT_EQUALS: {
 				if(entry.value == null) return null;
 				BigDecimal number = parseNumber(entry.value);
-				BigDecimal other = parseNumber(toggle.toCompare);
-				boolean equal = number != null && other != null ? number.compareTo(other) == 0 : entry.value.equals(toggle.toCompare);
+				BigDecimal other = parseNumber(value);
+				boolean equal = number != null && other != null ? number.compareTo(other) == 0 : entry.value.equals(value);
 				return equal == (condition == MixinConfig.Condition.EQUALS);
 			}
 			case GREATER: case GREATER_OR_EQUAL: case LESS: case LESS_OR_EQUAL: {
 				if(entry.value == null) return null;
 				BigDecimal number = parseNumber(entry.value);
-				BigDecimal other = parseNumber(toggle.toCompare);
+				BigDecimal other = parseNumber(value);
 				if(number == null || other == null) return null;
 				int comparison = number.compareTo(other);
 				switch(condition) {
@@ -163,7 +167,7 @@ public abstract class MixinConditionHandler {
 			}
 			case CONTAINS:
 				if(entry.list == null || !entry.primitiveList) return null;
-				return entry.list.contains(toggle.toCompare.trim());
+				return entry.list.contains(value.trim());
 			default:
 				return null;
 		}

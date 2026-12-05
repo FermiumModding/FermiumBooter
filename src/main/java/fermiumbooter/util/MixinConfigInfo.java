@@ -10,16 +10,24 @@ public class MixinConfigInfo {
     public final String earlyJson;
     public final String lateJson;
     public final boolean defaultValue;
+    public final String condition;
+    public final String toCompare;
 
     public final List<CompatInfo> compatInfos = new ArrayList<>();
 
     public MixinConfigInfo(String modId, String name, String mixinJson, String early, String late, boolean defaultValue) {
+        this(modId, name, mixinJson, early, late, defaultValue, null, null);
+    }
+
+    public MixinConfigInfo(String modId, String name, String mixinJson, String early, String late, boolean defaultValue, String condition, String toCompare) {
         this.modId = modId;
         this.name = name;
         this.mixinJson = mixinJson;
         this.earlyJson = early;
         this.lateJson = late;
         this.defaultValue = defaultValue;
+        this.condition = condition == null ? "TRUE" : condition;
+        this.toCompare = toCompare == null ? "" : toCompare;
     }
 
     public static class CompatInfo {
