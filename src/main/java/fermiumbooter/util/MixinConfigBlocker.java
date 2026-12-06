@@ -17,9 +17,6 @@ public abstract class MixinConfigBlocker {
 
 	private static final Logger LOGGER = LogManager.getLogger("FermiumMixinConfigBlocker");
 
-	// Configs waiting to be selected by Mixin, the same key Mixins uses
-	private static final GlobalProperties.Keys QUEUE = GlobalProperties.Keys.of(GlobalProperties.Keys.CONFIGS + ".queue");
-
 	private static final Set<String> blockedConfigs = new LinkedHashSet<>();
 	private static boolean ready = false;
 	private static boolean filterInstalled = false;
@@ -48,21 +45,25 @@ public abstract class MixinConfigBlocker {
 	 * @return whether it was queued
 	 */
 	public static boolean removeQueued(String name) {
-		Set<Config> queued = GlobalProperties.get(QUEUE);
+		Set<Config> queued = GlobalProperties.get(queueKey());
 		return queued != null && queued.removeIf(config -> name.equals(config.getName()));
+	}
+
+	private static GlobalProperties.Keys queueKey() {
+		return GlobalProperties.Keys.of(GlobalProperties.Keys.CONFIGS + ".queue");
 	}
 
 	private static void installFilteredQueue() {
 		if(filterInstalled) return;
 		filterInstalled = true;
-		Set<Config> queued = GlobalProperties.get(QUEUE);
+		Set<Config> queued = GlobalProperties.get(queueKey());
 		if(queued != null && queued.getClass() != LinkedHashSet.class) {
 			LOGGER.log(Level.WARN, "Unknown mixin config queue {}, mixin configs can only be removed if they are already queued.", queued.getClass().getName());
 			return;
 		}
 		FilteredQueue filtered = new FilteredQueue();
 		if(queued != null) filtered.addAll(queued);
-		GlobalProperties.put(QUEUE, filtered);
+		GlobalProperties.put(queueKey(), filtered);
 	}
 
 	private static class FilteredQueue extends LinkedHashSet<Config> {
