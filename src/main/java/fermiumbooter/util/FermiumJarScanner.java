@@ -1,7 +1,7 @@
 package fermiumbooter.util;
 
 import fermiumbooter.compat.ModDirectorCompat;
-import fermiumbooter.FermiumPlugin;
+import fermiumbooter.FermiumLoadingPlugin;
 import fermiumbooter.FermiumRegistryAPI;
 import fermiumbooter.config.FermiumBooterConfig;
 import net.minecraft.launchwrapper.Launch;
@@ -127,8 +127,8 @@ public abstract class FermiumJarScanner {
 		addMod("forge", null, "Minecraft Forge");
 
 		Map<String, String> manualOverrides = new HashMap<>();
-		if(FermiumPlugin.CONFIG.hasCategory("general.jar scanner manual overrides")) {
-			ConfigCategory cat = FermiumPlugin.CONFIG.getCategory("general.jar scanner manual overrides");
+		if(FermiumLoadingPlugin.CONFIG.hasCategory("general.jar scanner manual overrides")) {
+			ConfigCategory cat = FermiumLoadingPlugin.CONFIG.getCategory("general.jar scanner manual overrides");
 			if (cat != null)
 				for (Map.Entry<String, Property> entry : cat.getValues().entrySet())
 					manualOverrides.put(entry.getKey(), entry.getValue().getString());
@@ -140,7 +140,7 @@ public abstract class FermiumJarScanner {
 		List<String> classloadEarlyClasses = new ArrayList<>();
 		Map<String, List<String>> modClassesByJar = new HashMap<>();
 
-		int threads = FermiumPlugin.CONFIG.get("general", "Jar Scanner Threads", FermiumBooterConfig.jarScannerThreads).getInt();
+		int threads = FermiumLoadingPlugin.CONFIG.get("general", "Jar Scanner Threads", FermiumBooterConfig.jarScannerThreads).getInt();
 		if(threads <= 0) threads = Math.min(Runtime.getRuntime().availableProcessors(), 8);
 		LOGGER.log(Level.INFO, "FermiumJarScanner scanning with {} thread(s).", threads);
 		AsmJarScanner.scan(modFiles, manualOverrides, mixinConfigJars, classloadEarlyClasses, modClassesByJar, threads);
@@ -157,7 +157,7 @@ public abstract class FermiumJarScanner {
 		//to allow FermiumBooter and Mixin to find the MixinConfig classes, the mixin jsons and mixin targets in other mods
 		// Idea by Meldexun
 		Set<File> earlyJars = new LinkedHashSet<>();
-		if(FermiumPlugin.CONFIG.get("general", "Add All Mods To Classpath Early", FermiumBooterConfig.addAllModsToClasspathEarly).getBoolean())
+		if(FermiumLoadingPlugin.CONFIG.get("general", "Add All Mods To Classpath Early", FermiumBooterConfig.addAllModsToClasspathEarly).getBoolean())
 			earlyJars.addAll(modFiles);
 		earlyJars.addAll(mixinConfigJars);
 		ClasspathModHandler.addJarsToClasspath(earlyJars, modClassesByJar);
@@ -292,7 +292,7 @@ public abstract class FermiumJarScanner {
 	
 	private static boolean skipCompatHandlingChecks() {
 		if(skipCompatHandlingChecks == null) {
-			skipCompatHandlingChecks = FermiumPlugin.CONFIG.get("general", "Override Mixin Config Compatibility Checks", FermiumBooterConfig.overrideMixinCompatibilityChecks).getBoolean();
+			skipCompatHandlingChecks = FermiumLoadingPlugin.CONFIG.get("general", "Override Mixin Config Compatibility Checks", FermiumBooterConfig.overrideMixinCompatibilityChecks).getBoolean();
 			if(skipCompatHandlingChecks)
 				LOGGER.log(Level.WARN, "FermiumMixinConfig detected Override Mixin Config Compatibility Checks as enabled, good luck, don't report issues.");
 		}

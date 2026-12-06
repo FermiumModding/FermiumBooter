@@ -40,7 +40,7 @@ public class CustomLogger {
     public static void init() {
         if(LOG_PATH != null) return;
         LOG_PATH = Paths.get("logs", LOGGER_NAME + ".log");
-        //Can run before FermiumPlugin's static init (other coremods using FermiumRegistryAPI), so read the config directly
+        //Can run before FermiumLoadingPlugin's static init (other coremods using FermiumRegistryAPI), so read the config directly
         infoOnlyToFile = new net.minecraftforge.common.config.Configuration(new File("config", "fermiumbooter.cfg")).get("general", "Log Info Only To FB Log", false).getBoolean();
         try { Files.createDirectories(LOG_PATH.getParent()); }
         catch(IOException ignored) {}

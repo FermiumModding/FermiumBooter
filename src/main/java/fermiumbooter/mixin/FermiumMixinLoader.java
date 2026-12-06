@@ -1,6 +1,6 @@
 package fermiumbooter.mixin;
 
-import fermiumbooter.FermiumPlugin;
+import fermiumbooter.FermiumLoadingPlugin;
 import fermiumbooter.FermiumRegistryAPI;
 import fermiumbooter.util.CustomLogger;
 import net.minecraftforge.fml.common.Loader;
@@ -56,7 +56,7 @@ public abstract class FermiumMixinLoader {
         for(Map.Entry<String, List<Supplier<Boolean>>> entry : FermiumRegistryAPI.getLateMixins().entrySet()) {
             //Check for removals
             if(FermiumRegistryAPI.getRejectMixins().contains(entry.getKey())) {
-                FermiumPlugin.LOGGER.log(Level.INFO, "FermiumBooter received removal of \"{}\" for late mixin application, rejecting.", entry.getKey());
+                FermiumLoadingPlugin.LOGGER.log(Level.INFO, "FermiumBooter received removal of \"{}\" for late mixin application, rejecting.", entry.getKey());
                 continue;
             }
             //Check for enabled
@@ -64,13 +64,13 @@ public abstract class FermiumMixinLoader {
             for(Supplier<Boolean> supplier : entry.getValue()) {
                 Boolean supplied = supplier.get();
                 if(supplied == null) {
-                    FermiumPlugin.LOGGER.log(Level.WARN, "FermiumBooter received null value from late application supplier for \"{}\".", entry.getKey());
+                    FermiumLoadingPlugin.LOGGER.log(Level.WARN, "FermiumBooter received null value from late application supplier for \"{}\".", entry.getKey());
                 }
                 else enabled |= supplied;
             }
             //Add configuration
             if(enabled) {
-                CustomLogger.info(FermiumPlugin.LOGGER, "FermiumBooter adding \"{}\" for late mixin application.", entry.getKey());
+                CustomLogger.info(FermiumLoadingPlugin.LOGGER, "FermiumBooter adding \"{}\" for late mixin application.", entry.getKey());
                 Mixins.addConfiguration(entry.getKey());
             }
         }

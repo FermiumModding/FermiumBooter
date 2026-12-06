@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.Mixins;
 @IFMLLoadingPlugin.Name("FermiumBooter")
 @IFMLLoadingPlugin.MCVersion("1.12.2")
 @IFMLLoadingPlugin.SortingIndex(990)
-public class FermiumPlugin implements IFMLLoadingPlugin {
+public class FermiumLoadingPlugin implements IFMLLoadingPlugin {
 
 	public static final Logger LOGGER = LogManager.getLogger("FermiumBooter");
 	public static Configuration CONFIG;
@@ -41,7 +41,7 @@ public class FermiumPlugin implements IFMLLoadingPlugin {
 		ForcedConfigHandler.handleForcedMixinConfigs();
 	}
 
-	public FermiumPlugin() {
+	public FermiumLoadingPlugin() {
 		MixinBootstrap.init();
 		MixinExtrasBootstrap.init();
 		MixinConfigBlocker.init();
