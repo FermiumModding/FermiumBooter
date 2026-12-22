@@ -29,21 +29,26 @@ public abstract class ClasspathModHandler {
 	 * @return jar/zip files, cached until clearCaches
 	 */
 	public static List<File> getModFileCandidates() {
-		if(modFileCandidates == null) {
-			//Always feels wrong but it works
-			File mcDir = new File(".");
-
-			List<File> candidates = LibraryManager.gatherLegacyCanidates(mcDir);
-			for(Artifact artifact : LibraryManager.flattenLists(mcDir)) {
-				artifact = Repository.resolveAll(artifact);
-				if(artifact != null && !candidates.contains(artifact.getFile())) {
-					candidates.add(artifact.getFile());
-				}
-			}
-			candidates.removeIf(ClasspathModHandler::isForOtherSide);
-			modFileCandidates = candidates;
-		}
+		if(modFileCandidates == null) modFileCandidates = gatherModFileCandidates();
 		return modFileCandidates;
+	}
+
+	/**
+	 * Uncached version of getModFileCandidates, for checks running before Mod Director installed its mods
+	 */
+	public static List<File> gatherModFileCandidates() {
+		//Always feels wrong but it works
+		File mcDir = new File(".");
+
+		List<File> candidates = LibraryManager.gatherLegacyCanidates(mcDir);
+		for(Artifact artifact : LibraryManager.flattenLists(mcDir)) {
+			artifact = Repository.resolveAll(artifact);
+			if(artifact != null && !candidates.contains(artifact.getFile())) {
+				candidates.add(artifact.getFile());
+			}
+		}
+		candidates.removeIf(ClasspathModHandler::isForOtherSide);
+		return candidates;
 	}
 
 	/**

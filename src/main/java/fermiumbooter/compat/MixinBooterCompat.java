@@ -1,5 +1,6 @@
 package fermiumbooter.compat;
 
+import fermiumbooter.util.ClasspathModHandler;
 import fermiumbooter.util.FermiumJarScanner;
 import fermiumbooter.util.MixinConfigBlocker;
 import fermiumbooter.util.MixinSetup;
@@ -24,8 +25,10 @@ import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.jar.Attributes;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
+import java.util.jar.Manifest;
 import java.util.stream.Stream;
 
 /**
@@ -40,6 +43,9 @@ public abstract class MixinBooterCompat {
 	private static final String FB_MOD_CONTAINER = "zone.rong.mixinbooter.fb.FBModContainer";
 	// Set of config names MixinBooter 10 and 11 skip when creating configs
 	private static final String DISABLED_CONFIGS = "mixin.cleanroom.disablemixinconfigs";
+	private static final String MIXIN_BOOTER_PLUGIN = "zone.rong.mixinbooter.MixinBooterPlugin";
+	// Implementation-Title of mixinbooter2fermiumbooter
+	private static final String POLITICIZATION_TITLE = "MixinBooterPoliticization";
 
 	private static Method cleanMixBlacklist = null;
 	private static boolean cleanMixChecked = false;
@@ -172,5 +178,22 @@ public abstract class MixinBooterCompat {
 		byte[] buffer = new byte[8192];
 		for(int read; (read = in.read(buffer)) != -1;) out.write(buffer, 0, read);
 		return out.toByteArray();
+	}
+
+	/**
+	 * MixinBooter needs its own Mixin fork, while MixinBooterPoliticization uses the same plugin name but works with any Mixin
+	 */
+	public static boolean isMixinBooterPresent() {
+		for(File file : ClasspathModHandler.gatherModFileCandidates()) {
+			if(!file.isFile()) continue;
+			try(JarFile jar = new JarFile(file)) {
+				Manifest manifest = jar.getManifest();
+				if(manifest == null) continue;
+				Attributes attributes = manifest.getMainAttributes();
+				if(MIXIN_BOOTER_PLUGIN.equals(attributes.getValue("FMLCorePlugin")) && !POLITICIZATION_TITLE.equals(attributes.getValue("Implementation-Title"))) return true;
+			}
+			catch(IOException ignored) {}
+		}
+		return false;
 	}
 }
