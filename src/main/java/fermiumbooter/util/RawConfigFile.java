@@ -29,15 +29,16 @@ public class RawConfigFile {
 	public static class Entry {
 		public final String category;
 		public final String name;
-		public final String type;
-		/** Null for lists */
+		/** Null for categories */
+		@Nullable public final String type;
+		/** Null for lists and categories */
 		@Nullable public final String value;
-		/** Null for single values */
+		/** Names of the contained elements for categories, null for single values */
 		@Nullable public final List<String> list;
 		/** False if the list contains categories, maps or lists */
 		public final boolean primitiveList;
 
-		private Entry(String category, String name, String type, @Nullable String value, @Nullable List<String> list, boolean primitiveList) {
+		private Entry(String category, String name, @Nullable String type, @Nullable String value, @Nullable List<String> list, boolean primitiveList) {
 			this.category = category;
 			this.name = name;
 			this.type = type;
@@ -51,6 +52,8 @@ public class RawConfigFile {
 	//Keyed by lowercase category path, Forge's Configuration ignores the case of category names
 	private final Map<String, Map<String, Entry>> categories = new HashMap<>();
 	private final Map<String, List<Entry>> byName = new HashMap<>();
+	//Categories themselves, keyed by their lowercase path
+	private final Map<String, Entry> categoryEntries = new LinkedHashMap<>();
 	private final Set<String> warnedAmbiguous = new HashSet<>();
 
 	private RawConfigFile(String configName) {
@@ -83,6 +86,24 @@ public class RawConfigFile {
 			if(found == null) found = entry;
 			else if(this.warnedAmbiguous.add(name)) {
 				LOGGER.log(Level.WARN, "Config {}.cfg contains \"{}\" in both category \"{}\" and \"{}\", using the first one.", this.configName, name, found.category, entry.category);
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * @param parent path of the containing category separated by "." (empty for top level), or null to look the name up in the whole file
+	 * @param name name of the category (case-insensitive)
+	 */
+	@Nullable
+	public synchronized Entry findCategory(@Nullable String parent, String name) {
+		if(parent != null) return this.categoryEntries.get((parent.isEmpty() ? name : parent + "." + name).toLowerCase(Locale.ENGLISH));
+		Entry found = null;
+		for(Entry entry : this.categoryEntries.values()) {
+			if(!name.equalsIgnoreCase(entry.name)) continue;
+			if(found == null) found = entry;
+			else if(this.warnedAmbiguous.add(name)) {
+				LOGGER.log(Level.WARN, "Config {}.cfg contains category \"{}\" in both category \"{}\" and \"{}\", using the first one.", this.configName, name, found.category, entry.category);
 			}
 		}
 		return found;
@@ -153,7 +174,11 @@ public class RawConfigFile {
 				listDepth = 0;
 			}
 			else if((matcher = CATEGORY.matcher(line)).matches()) {
-				path.addLast(name(matcher, 1));
+				String parent = String.join(".", path);
+				String name = name(matcher, 1);
+				path.addLast(name);
+				this.addToParent(parent, name);
+				this.categoryEntries.putIfAbsent(String.join(".", path).toLowerCase(Locale.ENGLISH), new Entry(parent, name, null, null, new ArrayList<>(), false));
 			}
 		}
 	}
@@ -166,5 +191,11 @@ public class RawConfigFile {
 	private void add(Entry entry) {
 		this.categories.computeIfAbsent(entry.category.toLowerCase(Locale.ENGLISH), k -> new HashMap<>()).putIfAbsent(entry.name, entry);
 		this.byName.computeIfAbsent(entry.name, k -> new ArrayList<>()).add(entry);
+		this.addToParent(entry.category, entry.name);
+	}
+
+	private void addToParent(String parent, String name) {
+		Entry category = this.categoryEntries.get(parent.toLowerCase(Locale.ENGLISH));
+		if(category != null) category.list.add(name);
 	}
 }

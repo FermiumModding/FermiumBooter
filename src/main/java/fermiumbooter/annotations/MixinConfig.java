@@ -89,6 +89,7 @@ public @interface MixinConfig {
 	 * category: Category path of the value, separated by ".", case-insensitive
 	 *           If empty, the name is looked up in the whole file and has to be unique within it
 	 * name: Name of the value (@Config.Name, or the field name if not present)
+	 *       For EMPTY and NOT_EMPTY this can also be the name of a category or map.
 	 * defaultEnabled: Whether the toggle is on if the value isn't in the file yet (first launch). Should match what the default value of the config field gives for the condition
 	 * condition: Condition the value in the file has to meet for the toggle to be on
 	 * toCompare: Value to compare against, for conditions that need one
@@ -135,9 +136,9 @@ public @interface MixinConfig {
 		LESS,
 		/** Number is less than or equal to the given number */
 		LESS_OR_EQUAL,
-		/** List or text is empty */
+		/** List, text or category (including maps) is empty */
 		EMPTY,
-		/** List or text is not empty */
+		/** List, text or category (including maps) is not empty */
 		NOT_EMPTY,
 		/** List of values (no categories, maps or lists) contains the given value as an entry */
 		CONTAINS

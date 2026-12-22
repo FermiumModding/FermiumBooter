@@ -210,7 +210,9 @@ public abstract class FermiumJarScanner {
 	private static boolean isToggledOn(MixinConfigInfo mixinConfig) {
 		if("FALSE".equals(mixinConfig.condition))
 			LOGGER.log(Level.WARN, "FermiumMixinConfig config \"{}\" from {} uses condition FALSE, which can lead to compat issues. Use an option that is true to load the mixins instead.", mixinConfig.name, mixinConfig.modId);
-		RawConfigFile.Entry entry = RawConfigFile.get(mixinConfig.modId).find(null, mixinConfig.name, MixinConditionHandler.isBooleanCondition(mixinConfig.condition) ? "B" : null);
+		RawConfigFile config = RawConfigFile.get(mixinConfig.modId);
+		RawConfigFile.Entry entry = config.find(null, mixinConfig.name, MixinConditionHandler.isBooleanCondition(mixinConfig.condition) ? "B" : null);
+		if(entry == null && MixinConditionHandler.isEmptyCondition(mixinConfig.condition)) entry = config.findCategory(null, mixinConfig.name);
 		//Option likely new and not written to file yet, use default
 		if(entry == null && !mixinConfig.defaultValue) return false;
 		if(entry != null) {

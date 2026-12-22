@@ -98,7 +98,10 @@ public abstract class MixinConditionHandler {
 	}
 
 	private static boolean isToggledOn(String mixinClassName, ToggleInfo toggle) {
-		RawConfigFile.Entry entry = RawConfigFile.get(toggle.file).find(toggle.category, toggle.name, null);
+		RawConfigFile config = RawConfigFile.get(toggle.file);
+		RawConfigFile.Entry entry = config.find(toggle.category, toggle.name, null);
+		if(entry == null && isEmptyCondition(toggle.condition))
+			entry = config.findCategory(toggle.category, toggle.name);
 		if(entry == null) {
 			if(!toggle.defaultEnabled)
 				CustomLogger.info(LOGGER, "FermiumMixinPlugin skipping mixin {}, {} isn't in the file yet and is off by default.", mixinClassName, toggle.describe());
@@ -120,6 +123,10 @@ public abstract class MixinConditionHandler {
 
 	static boolean isBooleanCondition(String condition) {
 		return MixinConfig.Condition.TRUE.name().equals(condition) || MixinConfig.Condition.FALSE.name().equals(condition);
+	}
+
+	static boolean isEmptyCondition(String condition) {
+		return MixinConfig.Condition.EMPTY.name().equals(condition) || MixinConfig.Condition.NOT_EMPTY.name().equals(condition);
 	}
 
 	/**
