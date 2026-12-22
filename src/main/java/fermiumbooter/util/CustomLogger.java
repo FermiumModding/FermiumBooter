@@ -13,8 +13,6 @@ import org.apache.logging.log4j.core.config.Configuration;
 import org.apache.logging.log4j.core.config.LoggerConfig;
 import org.apache.logging.log4j.core.filter.AbstractFilter;
 import org.apache.logging.log4j.core.layout.AbstractStringLayout;
-import org.spongepowered.asm.mixin.throwables.MixinError;
-import org.spongepowered.asm.mixin.throwables.MixinException;
 
 import javax.annotation.Nullable;
 import java.io.File;
@@ -36,6 +34,8 @@ public class CustomLogger {
     //Loggers under this prefix only write to fermiumbooter.log, used for info logs when "Log Mixin Info Only To FermiumBooter Log" is enabled
     private static final String FILE_ONLY_PREFIX = LOGGER_NAME + ".fileonly";
     private static boolean infoOnlyToFile = false;
+    private static final String MIXIN_EXCEPTION = "org.spongepowered.asm.mixin.throwables.MixinException";
+    private static final String MIXIN_ERROR = "org.spongepowered.asm.mixin.throwables.MixinError";
 
     public static void init() {
         if(LOG_PATH != null) return;
@@ -64,7 +64,7 @@ public class CustomLogger {
                                     .replaceFirst("FermiumMixinConfig config", prefix + System.lineSeparator() + "\t")
                                     .replaceFirst("FermiumMixinConfig mixin", prefix + System.lineSeparator() + "\tMixin") + System.lineSeparator();
                         }
-                        if(cause instanceof MixinException || cause instanceof MixinError) {
+                        if(isMixinThrowable(cause)) {
                             String simpleMessage = cause.getClass().getSimpleName() + ":" + System.lineSeparator() + "\t" + cause.getMessage().split("[\\r\\n]")[0] + System.lineSeparator();
                             if(FermiumBooterConfig.appendGeneralMixinExceptionsToCrashReports) mixinErrors.add(simpleMessage);
                             return "General Mixin Error " + simpleMessage;
@@ -83,7 +83,7 @@ public class CustomLogger {
                 if(event.getMessage() == null) return Result.DENY;
                 Throwable cause = getCause(event.getThrown());
                 if(cause == null) return isConfigMessage(event.getMessage().getFormattedMessage()) ? Result.ACCEPT : Result.DENY;
-                return(cause instanceof MixinException || cause instanceof MixinError) ? Result.ACCEPT : Result.DENY;
+                return isMixinThrowable(cause) ? Result.ACCEPT : Result.DENY;
             }
         });
 
@@ -104,6 +104,17 @@ public class CustomLogger {
     
     private static boolean isConfigMessage(String message) {
         return message.startsWith("FermiumMixinConfig config") || message.startsWith("FermiumMixinConfig mixin");
+    }
+
+    /**
+     * Compares names, the appender can log before Mixin is on the classpath
+     */
+    private static boolean isMixinThrowable(@Nullable Throwable throwable) {
+        if(throwable == null) return false;
+        for(Class<?> clazz = throwable.getClass(); clazz != null; clazz = clazz.getSuperclass()) {
+            if(MIXIN_EXCEPTION.equals(clazz.getName()) || MIXIN_ERROR.equals(clazz.getName())) return true;
+        }
+        return false;
     }
 
     @Nullable

@@ -30,11 +30,14 @@ public class FermiumLoadingPlugin implements IFMLLoadingPlugin {
 
 	public static final Logger LOGGER = LogManager.getLogger("FermiumBooter");
 	public static Configuration CONFIG;
+	//false while waiting for other mods to load Mixins
+	private static final boolean MIXIN_READY;
+	private static boolean mixinInitialized = false;
 	
 	static {
 		//Before anything loads FermiumBooter's API classes or Mixin
 		MixinBooterCompat.preferOwnClasses();
-		MixinSetup.prepareClassLoader();
+		MIXIN_READY = MixinSetup.prepareClassLoader();
 
 		//Handle forced mixins reasonably early to catch crashes
 		CONFIG = new Configuration(new File("config", "fermiumbooter.cfg"));
@@ -42,6 +45,13 @@ public class FermiumLoadingPlugin implements IFMLLoadingPlugin {
 	}
 
 	public FermiumLoadingPlugin() {
+		if(MIXIN_READY) initMixin();
+	}
+
+	private static void initMixin() {
+		if(mixinInitialized) return;
+		mixinInitialized = true;
+		MixinSetup.ensureMixin();
 		MixinBootstrap.init();
 		MixinExtrasBootstrap.init();
 		MixinConfigBlocker.init();
@@ -71,6 +81,7 @@ public class FermiumLoadingPlugin implements IFMLLoadingPlugin {
 	 */
 	@Override
 	public void injectData(Map<String, Object> data) {
+		initMixin();
 		MixinBooterCompat.removeModContainer();
 
 		//Runs after every coremod is constructed but before mod discovery. Still needed even though handleCaching also runs it:
