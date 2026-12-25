@@ -41,6 +41,8 @@ public abstract class MixinSetup {
 	public static boolean prepareClassLoader() {
 		// without this we'd need another mod to do this, or wait until mixins MixinTweaker is constructed
 		Launch.classLoader.addClassLoaderExclusion("org.spongepowered.asm.launch.");
+		// In case anyone inits MixinExtras at a weird spot
+		Launch.classLoader.addTransformerExclusion("com.llamalad7.mixinextras.MixinExtrasBootstrap");
 		if(hasMixin()) return true;
 		if(MixinBooterCompat.isMixinBooterPresent()) {
 			LOGGER.log(Level.INFO, "MixinBooter will be loaded after FermiumBooter, waiting for its Mixin.");
