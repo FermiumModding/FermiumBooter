@@ -11,7 +11,7 @@ plugins {
 
 version = mod_version
 group = mod_id
-base.archivesName = '!' + mod_name
+base.archivesName = mod_prefix + mod_name
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(8)
 java.withSourcesJar()
@@ -24,7 +24,7 @@ minecraft {
         client {
             args "--username=InDev"
 
-            jvmArg "-Dmixin.hotSwap=true"
+//            jvmArg "-Dmixin.hotSwap=true"
             jvmArg "-Dmixin.checks.interfaces=true"
             jvmArg "-Dmixin.debug.export=true"
 
@@ -36,7 +36,7 @@ minecraft {
 
         server {
 
-            jvmArg "-Dmixin.hotSwap=true"
+//            jvmArg "-Dmixin.hotSwap=true"
             jvmArg "-Dmixin.checks.interfaces=true"
             jvmArg "-Dmixin.debug.export=true"
 
@@ -69,23 +69,23 @@ dependencies {
     //https://github.com/fonnymunkey/SpongeMixin
     //Temporarily shadow patched version of 0.8.7 that fixes compat with old mods, return to mainline when 0.8.8 merges https://github.com/SpongePowered/Mixin/pull/678
     //Also includes backported FabricMC/Mixin fixes (initialiser arrays/jumps etc.) https://github.com/fonnymunkey/SpongeMixin/pull/1
-    bundledMixin files('libs/mixin-0.8.7.jar')
-    implementation files('libs/mixin-0.8.7.jar')
-    annotationProcessor files('libs/mixin-0.8.7-processor.jar')
+    bundledMixin files("libs/mixin-${mixin_version}.jar")
+    implementation files("libs/mixin-${mixin_version}.jar")
+    annotationProcessor files("libs/mixin-${mixin_version}-processor.jar")
 
-    bundledMixin 'io.github.llamalad7:mixinextras-common:0.5.3'
-    implementation 'io.github.llamalad7:mixinextras-common:0.5.3'
-    annotationProcessor 'io.github.llamalad7:mixinextras-common:0.5.3'
+    bundledMixin "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
+    implementation "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
+    annotationProcessor "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
 
-    shadow 'com.github.bawnorton.mixinsquared:mixinsquared-common:0.3.3'
-    implementation 'com.github.bawnorton.mixinsquared:mixinsquared-common:0.3.3'
-    annotationProcessor 'com.github.bawnorton.mixinsquared:mixinsquared-common:0.3.3'
+    shadow "com.github.bawnorton.mixinsquared:mixinsquared-common:${mixinsquared_version}"
+    implementation "com.github.bawnorton.mixinsquared:mixinsquared-common:${mixinsquared_version}"
+    annotationProcessor "com.github.bawnorton.mixinsquared:mixinsquared-common:${mixinsquared_version}"
 
-    shadow  'io.github.classgraph:classgraph:4.8.184'
-    implementation 'io.github.classgraph:classgraph:4.8.184'
+    shadow  "io.github.classgraph:classgraph:${classgraph_version}"
+    implementation "io.github.classgraph:classgraph:${classgraph_version}"
 
-    shadow 'io.github.meldexun:asmutil:2.8.1'
-    implementation 'io.github.meldexun:asmutil:2.8.1'
+    shadow "io.github.meldexun:asmutil:${asmutil_version}"
+    implementation "io.github.meldexun:asmutil:${asmutil_version}"
 }
 
 mixin {
